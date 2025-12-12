@@ -4,8 +4,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const gameScreen = document.getElementById('game-screen');
     const resultScreen = document.getElementById('result-screen');
     const modeSelection = document.getElementById('mode-selection');
+    const bookSelection = document.getElementById('book-selection');
     const unitSelection = document.getElementById('unit-selection');
-    const backToModeBtn = document.getElementById('back-to-mode');
+
+    // Back Buttons
+    const backToModeFromBookBtn = document.getElementById('back-to-mode-from-book');
+    const backToBookBtn = document.getElementById('back-to-book');
+
     const restartBtn = document.getElementById('restart-btn');
     const gameHomeBtn = document.getElementById('game-home-btn');
     const resultHomeBtn = document.getElementById('result-home-btn');
@@ -14,12 +19,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalQuestionsDisplay = document.getElementById('total-questions');
     const playSoundBtn = document.getElementById('play-sound-btn');
     const optionsContainer = document.getElementById('options-container');
+    const unitGridContainer = document.getElementById('unit-grid-container');
     const finalScoreDisplay = document.getElementById('final-score');
     const starsContainer = document.getElementById('stars-container');
     const feedbackText = document.getElementById('feedback-text');
 
     const toggleLangBtn = document.getElementById('toggle-lang-btn');
     const nextBtn = document.getElementById('next-btn');
+    const musicToggleBtn = document.getElementById('music-toggle-btn');
+    const bgm = document.getElementById('bgm');
 
     // Game State
     let score = 0;
@@ -29,10 +37,38 @@ document.addEventListener('DOMContentLoaded', () => {
     let isAnswering = false;
     let gameWords = [];
     let currentMode = null; // 'unit' or 'mixed'
+    let currentBook = null;
     let currentUnit = null; // unit number or 'all'
     let currentAccent = 'US'; // Default to US
     let isShowingTranslation = false; // Toggle state
     let currentOptionsData = []; // Store current options for toggling
+    let isMusicPlaying = false;
+
+    // Flatten logic for new words.js structure compatibility
+    let flatVocabularyList = [];
+    // Just in case users go back to old structure or mixed, try to handle both or just new one.
+    // The user explicitly changed words.js to nested structure.
+    if (typeof vocabularyList !== 'undefined' && Array.isArray(vocabularyList)) {
+        vocabularyList.forEach(unitObj => {
+            // Check if it's the new structure with 'words' array
+            if (unitObj.words && Array.isArray(unitObj.words)) {
+                unitObj.words.forEach(wordObj => {
+                    flatVocabularyList.push({
+                        book: unitObj.book,
+                        unit: unitObj.unit,
+                        word: wordObj.word,
+                        translation: wordObj.translation
+                    });
+                });
+            } else {
+                // Fallback for old structure (flat objects) or mixed usage
+                // If unitObj has 'word' property directly, it's an old item
+                if (unitObj.word) {
+                    flatVocabularyList.push(unitObj);
+                }
+            }
+        });
+    }
 
     // Preload voices
     let voices = [];
@@ -51,6 +87,49 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Music Toggle Listener
+    if (musicToggleBtn && bgm) {
+        bgm.volume = 0.3; // Set default volume
+
+        // Function to update UI
+        const updateMusicUI = (playing) => {
+            if (playing) {
+                musicToggleBtn.textContent = "🎵";
+                musicToggleBtn.style.opacity = "1";
+            } else {
+                musicToggleBtn.textContent = "🔇";
+                musicToggleBtn.style.opacity = "0.7";
+            }
+        };
+
+        // Initialize UI
+        updateMusicUI(false);
+
+        musicToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); // Prevent body click from triggering immediately
+            if (bgm.paused) {
+                bgm.play().then(() => {
+                    isMusicPlaying = true;
+                    updateMusicUI(true);
+                }).catch(err => console.log("Audio play failed:", err));
+            } else {
+                bgm.pause();
+                isMusicPlaying = false;
+                updateMusicUI(false);
+            }
+        });
+
+        // Try to auto-play on first interaction if not playing
+        document.body.addEventListener('click', () => {
+            if (!isMusicPlaying && bgm.paused) {
+                bgm.play().then(() => {
+                    isMusicPlaying = true;
+                    updateMusicUI(true);
+                }).catch(() => { });
+            }
+        }, { once: true });
+    }
+
     // Mode Selection Event Listeners
     document.querySelectorAll('.mode-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -59,22 +138,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Unit Selection Event Listeners
-    document.querySelectorAll('.unit-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            const unit = e.currentTarget.dataset.unit;
-            console.log('Unit selected:', unit);
-            startGame(unit);
+    // Back Buttons
+    if (backToModeFromBookBtn) {
+        backToModeFromBookBtn.addEventListener('click', () => {
+            bookSelection.classList.add('hidden');
+            modeSelection.classList.remove('hidden');
         });
-    });
+    }
 
-    // Back to Mode Selection
-    backToModeBtn.addEventListener('click', () => {
-        modeSelection.classList.remove('hidden');
-        unitSelection.classList.add('hidden');
-    });
+    if (backToBookBtn) {
+        backToBookBtn.addEventListener('click', () => {
+            unitSelection.classList.add('hidden');
+            bookSelection.classList.remove('hidden');
+        });
+    }
 
-    // Other Event Listeners
+    // Restart and Home
     restartBtn.addEventListener('click', () => {
         if (currentMode === 'unit') {
             startGame(currentUnit);
@@ -114,22 +193,100 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log('Mode selected:', mode);
         currentMode = mode;
 
+        // Stop music when mode is selected
+        if (bgm && !bgm.paused) {
+            bgm.pause();
+            isMusicPlaying = false;
+            // Update UI manually
+            if (musicToggleBtn) {
+                musicToggleBtn.textContent = "🔇";
+                musicToggleBtn.style.opacity = "0.7";
+            }
+        }
+
         if (mode === 'unit') {
-            // Show unit selection
+            // Generate Book Selection Dynamically
+            const bookGridContainer = document.getElementById('book-grid-container');
+            bookGridContainer.innerHTML = ''; // Clear existing
+
+            // Get unique books from vocabularyList (works on both structures if properties exist)
+            const uniqueBooks = [...new Set(vocabularyList.map(item => item.book))].sort((a, b) => a - b);
+
+            uniqueBooks.forEach(bookNum => {
+                // Find unit range for this book
+                const unitsInBook = [...new Set(vocabularyList
+                    .filter(item => item.book === bookNum)
+                    .map(item => item.unit))]
+                    .sort((a, b) => a - b);
+
+                const minUnit = Math.min(...unitsInBook);
+                const maxUnit = Math.max(...unitsInBook);
+
+                const btn = document.createElement('button');
+                btn.className = 'book-btn';
+                btn.dataset.book = bookNum;
+
+                const title = document.createElement('div');
+                title.textContent = `Book ${bookNum}`;
+
+                const subtitle = document.createElement('div');
+                subtitle.style.fontSize = "0.9rem";
+                subtitle.style.fontWeight = "normal";
+                subtitle.style.color = "#666";
+                subtitle.textContent = `Unit ${minUnit} - ${maxUnit}`;
+
+                btn.appendChild(title);
+                btn.appendChild(subtitle);
+
+                btn.addEventListener('click', () => selectBook(bookNum));
+                bookGridContainer.appendChild(btn);
+            });
+
+            // Show Book selection
             modeSelection.classList.add('hidden');
-            unitSelection.classList.remove('hidden');
+            bookSelection.classList.remove('hidden');
         } else if (mode === 'mixed') {
             // Start game with all units
             startGame('all');
         }
     }
 
+    function selectBook(book) {
+        console.log('Book selected:', book);
+        currentBook = parseInt(book);
+
+        // Filter units for this book - Use vocabularyList for metadata
+        const unitsInBook = [...new Set(vocabularyList
+            .filter(item => item.book === currentBook)
+            .map(item => item.unit))]
+            .sort((a, b) => a - b);
+
+        // Generate Unit Buttons
+        unitGridContainer.innerHTML = '';
+        unitsInBook.forEach(unitNum => {
+            const btn = document.createElement('button');
+            btn.className = 'unit-btn';
+            btn.textContent = `Unit ${unitNum}`;
+            btn.dataset.unit = unitNum;
+            btn.addEventListener('click', () => {
+                startGame(unitNum);
+            });
+            unitGridContainer.appendChild(btn);
+        });
+
+        // Show Unit selection
+        bookSelection.classList.add('hidden');
+        unitSelection.classList.remove('hidden');
+    }
+
     function goHome() {
         // Reset selections
         modeSelection.classList.remove('hidden');
+        bookSelection.classList.add('hidden');
         unitSelection.classList.add('hidden');
         currentMode = null;
         currentUnit = null;
+        currentBook = null;
 
         showScreen(startScreen);
     }
@@ -142,16 +299,22 @@ document.addEventListener('DOMContentLoaded', () => {
         isAnswering = true;
         isShowingTranslation = false; // Reset to English
         toggleLangBtn.textContent = "顯示中文";
+        toggleLangBtn.disabled = true; // Disable initially
 
-        // Filter words based on unit
+        // Filter words based on unit - Use flatVocabularyList
         let filteredWords = [];
         if (unit === 'all') {
             // Mixed mode: use all words
-            filteredWords = [...vocabularyList];
+            filteredWords = [...flatVocabularyList];
         } else {
             // Unit mode: use specific unit
             const unitId = parseInt(unit);
-            filteredWords = vocabularyList.filter(w => w.unit === unitId);
+            // Must also match currentBook if we want to be strict
+            if (currentBook) {
+                filteredWords = flatVocabularyList.filter(w => w.unit === unitId && w.book === currentBook);
+            } else {
+                filteredWords = flatVocabularyList.filter(w => w.unit === unitId);
+            }
         }
 
         // Shuffle and pick words for this round
@@ -161,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Mixed mode: limit to 20 questions
             gameWords = shuffledAll.slice(0, 20);
         } else {
-            // Unit mode: use all words in the unit (12 words per unit)
+            // Unit mode: use all words in the unit
             gameWords = shuffledAll;
         }
 
@@ -174,6 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Explicitly hide selection menus
         modeSelection.classList.add('hidden');
+        bookSelection.classList.add('hidden');
         unitSelection.classList.add('hidden');
 
         updateStats();
@@ -213,10 +377,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        // Reset translation toggle state for new question
+        isShowingTranslation = false;
+        toggleLangBtn.textContent = "顯示中文";
+
         updateStats();
         isAnswering = true;
         nextBtn.classList.add('hidden'); // Hide next button
         currentWordObj = gameWords[currentQuestionIndex];
+
+        // Disable toggle button for new question
+        toggleLangBtn.disabled = true;
 
         // Generate Options
         generateOptions(currentWordObj);
@@ -232,13 +403,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Determine the pool of words to pick distractors from
         let distractorPool;
+        // Use flatVocabularyList for distractors
         if (currentMode === 'unit' && currentUnit !== 'all') {
-            // In unit mode, only use words from the same unit
+            // In unit mode, only use words from the same unit/book
             const unitId = parseInt(currentUnit);
-            distractorPool = vocabularyList.filter(w => w.unit === unitId && w.word !== correctObj.word);
+            distractorPool = flatVocabularyList.filter(w => w.unit === unitId && w.word !== correctObj.word);
+            if (currentBook) {
+                distractorPool = distractorPool.filter(w => w.book === currentBook);
+            }
         } else {
             // In mixed mode, use all words except the correct one
-            distractorPool = vocabularyList.filter(w => w.word !== correctObj.word);
+            distractorPool = flatVocabularyList.filter(w => w.word !== correctObj.word);
         }
 
         // Pick 3 distractors from the pool
@@ -281,19 +456,18 @@ document.addEventListener('DOMContentLoaded', () => {
             // Highlight the correct answer
             const buttons = optionsContainer.querySelectorAll('.option-btn');
             buttons.forEach(b => {
-                // Check against both word and translation to be safe, or use index
-                // Here we check if the button text matches the correct word or translation
-                // But safer to check against currentOptionsData logic if we had index
-                // Let's just iterate and find the one that matches the correct object
-                // Actually, we can just check if the text content matches
+                // Check against both word and translation to be safe
                 if (b.textContent === currentWordObj.word || b.textContent === currentWordObj.translation) {
                     b.classList.add('correct');
                 }
             });
         }
 
-        // Show Next Button instead of auto-advancing
+        // Show Next Button
         nextBtn.classList.remove('hidden');
+
+        // Enable toggle button
+        toggleLangBtn.disabled = false;
     }
 
     function speakWord(text) {
@@ -301,7 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
 
-            // Get available voices (use global variable if populated, otherwise try getVoices again)
+            // Get available voices
             const availableVoices = voices.length > 0 ? voices : window.speechSynthesis.getVoices();
 
             // Select voice based on accent
@@ -312,7 +486,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 selectedVoice = availableVoices.find(voice => voice.lang === 'en-GB' || voice.name.includes('UK') || voice.name.includes('British'));
             }
 
-            // Fallback if specific accent not found, try to find any English voice
+            // Fallback
             if (!selectedVoice) {
                 selectedVoice = availableVoices.find(voice => voice.lang.includes('en'));
             }
@@ -325,7 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
             utterance.rate = 0.8; // Slightly slower for clarity
             window.speechSynthesis.speak(utterance);
 
-            // Visual feedback on speaker icon
+            // Visual feedback
             playSoundBtn.style.transform = "scale(1.2)";
             setTimeout(() => playSoundBtn.style.transform = "scale(1)", 200);
         }

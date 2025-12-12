@@ -1,16 +1,17 @@
 :root {
-    --primary-color: #FFB900;
-    /* Bright Yellow/Orange */
-    --secondary-color: #00C7FF;
-    /* Sky Blue */
-    --accent-color: #FF4D4D;
-    /* Red */
-    --text-color: #333;
-    --bg-gradient: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%);
+    --primary-color: #89CFF0;
+    /* Cinnamoroll Blue */
+    --secondary-color: #FFB7C5;
+    /* Soft Pink */
+    --accent-color: #FF69B4;
+    /* Hot Pink */
+    --text-color: #5D8AA8;
+    /* Darker Blue for text */
+    --bg-gradient: linear-gradient(135deg, #E0FFFF 0%, #89CFF0 100%);
     --card-bg: rgba(255, 255, 255, 0.95);
-    --shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
-    --btn-shadow: 0 6px 0 #E5A700;
-    --btn-active-shadow: 0 2px 0 #E5A700;
+    --shadow: 0 8px 16px rgba(137, 207, 240, 0.4);
+    --btn-shadow: 0 6px 0 #5D8AA8;
+    --btn-active-shadow: 0 2px 0 #5D8AA8;
 }
 
 * {
@@ -18,12 +19,12 @@
     margin: 0;
     padding: 0;
     user-select: none;
-    /* Prevent text selection on touch */
 }
 
 body {
-    font-family: 'Noto Sans TC', sans-serif;
-    background: var(--bg-gradient);
+    font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+    background: url('cinnamoroll_bg.png') no-repeat center center fixed;
+    background-size: cover;
     height: 100vh;
     display: flex;
     justify-content: center;
@@ -64,7 +65,6 @@ body {
 
 .screen.hidden {
     display: none;
-    /* Fully hide to prevent interaction */
 }
 
 /* Typography */
@@ -72,7 +72,17 @@ h1.title {
     font-family: 'Fredoka', sans-serif;
     font-size: 3.5rem;
     color: #fff;
-    text-shadow: 3px 3px 0px rgba(0, 0, 0, 0.1);
+    text-shadow: 3px 3px 0px rgba(137, 207, 240, 0.8);
+    text-align: center;
+    margin-bottom: 30px;
+    line-height: 1.2;
+}
+
+h3.hint {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.5rem;
+    color: #fff;
+    text-shadow: 3px 3px 0px rgba(137, 207, 240, 0.8);
     text-align: center;
     margin-bottom: 30px;
     line-height: 1.2;
@@ -80,9 +90,9 @@ h1.title {
 
 h2 {
     font-size: 2.5rem;
-    color: #fff;
+    color: #5D8AA8;
     margin-bottom: 20px;
-    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.1);
+    text-shadow: 2px 2px 0 rgba(255, 255, 255, 0.8);
 }
 
 /* Mascot */
@@ -130,12 +140,20 @@ h2 {
 .secondary-btn {
     background-color: var(--secondary-color);
     color: #fff;
-    box-shadow: 0 6px 0 #009ecb;
+    box-shadow: 0 6px 0 #FF69B4;
 }
 
 .secondary-btn:active {
-    box-shadow: 0 2px 0 #009ecb;
+    box-shadow: 0 2px 0 #FF69B4;
     transform: translateY(4px);
+}
+
+.btn:disabled {
+    background-color: #ccc;
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+    opacity: 0.7;
 }
 
 .icon-btn {
@@ -170,6 +188,8 @@ h2 {
     justify-content: space-between;
     margin-bottom: 30px;
     padding: 0 10px;
+    padding-right: 80px;
+    /* Make room for audio button */
 }
 
 .score-box,
@@ -238,9 +258,10 @@ h2 {
 
 #feedback-text {
     font-size: 1.5rem;
-    color: #fff;
+    color: #5D8AA8;
     margin-bottom: 30px;
     font-weight: bold;
+    text-shadow: 1px 1px 0 #fff;
 }
 
 /* Result Buttons */
@@ -313,7 +334,7 @@ h2 {
     padding: 30px 20px;
     cursor: pointer;
     transition: all 0.3s;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 8px 16px rgba(137, 207, 240, 0.3);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -322,7 +343,7 @@ h2 {
 
 .mode-btn:hover {
     transform: translateY(-5px);
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 12px 24px rgba(137, 207, 240, 0.4);
 }
 
 .mode-btn:active {
@@ -369,12 +390,12 @@ h2 {
     color: var(--text-color);
     cursor: pointer;
     transition: all 0.2s;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 8px rgba(137, 207, 240, 0.3);
 }
 
 .unit-btn:hover {
     transform: translateY(-3px);
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 6px 12px rgba(137, 207, 240, 0.4);
 }
 
 .unit-btn:active {
@@ -382,20 +403,21 @@ h2 {
 }
 
 .back-btn {
-    background: rgba(255, 255, 255, 0.3);
-    border: 2px solid rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.5);
+    border: 2px solid rgba(255, 255, 255, 0.8);
     border-radius: 20px;
     padding: 10px 20px;
-    color: white;
+    color: #5D8AA8;
     font-size: 1rem;
     font-family: 'Noto Sans TC', sans-serif;
     cursor: pointer;
     margin-bottom: 15px;
     transition: all 0.2s;
+    font-weight: bold;
 }
 
 .back-btn:hover {
-    background: rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.8);
 }
 
 /* Pronunciation Toggle */
@@ -404,13 +426,13 @@ h2 {
     align-items: center;
     justify-content: center;
     margin-bottom: 20px;
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.4);
     padding: 10px 20px;
     border-radius: 50px;
 }
 
 .toggle-label {
-    color: white;
+    color: #5D8AA8;
     font-weight: bold;
     margin-right: 15px;
     font-size: 1.1rem;
@@ -418,7 +440,7 @@ h2 {
 
 .toggle-switch {
     display: flex;
-    background: rgba(0, 0, 0, 0.1);
+    background: rgba(137, 207, 240, 0.2);
     border-radius: 25px;
     padding: 4px;
     position: relative;
@@ -432,7 +454,7 @@ h2 {
     padding: 8px 16px;
     border-radius: 20px;
     cursor: pointer;
-    color: white;
+    color: #5D8AA8;
     font-weight: bold;
     transition: all 0.3s ease;
     font-size: 0.9rem;
@@ -448,9 +470,79 @@ h2 {
 }
 
 .toggle-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.3);
 }
 
 .toggle-switch input[type="radio"]:checked+label:hover {
     background: white;
+}
+
+/* Specific styles for English Game */
+.options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    width: 100%;
+    margin-top: 20px;
+}
+
+.option-btn {
+    background: var(--card-bg);
+    border: none;
+    border-radius: 20px;
+    padding: 20px;
+    font-size: 1.5rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    color: var(--text-color);
+    box-shadow: 0 4px 0 #d1d1d1;
+    cursor: pointer;
+    transition: all 0.1s;
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.option-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 #d1d1d1;
+}
+
+.option-btn.correct {
+    background-color: #a5d6a7;
+    color: #1b5e20;
+    box-shadow: 0 4px 0 #81c784;
+}
+
+.option-btn.wrong {
+    background-color: #ffccbc;
+    color: #bf360c;
+    box-shadow: 0 4px 0 #ffab91;
+}
+
+.listen-btn {
+    font-size: 3.5rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s;
+    filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.2));
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 10;
+}
+
+.listen-btn:hover {
+    transform: scale(1.1);
+}
+
+.listen-btn:active {
+    transform: scale(0.95);
+}
+
+/* Adjust question card for audio icon */
+.audio-question-card {
+    flex-direction: column;
+    padding: 40px;
 }

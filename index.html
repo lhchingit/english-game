@@ -53,23 +53,7 @@
             box-shadow: 0 4px 0 #ffab91;
         }
 
-        .listen-btn {
-            font-size: 4rem;
-            background: none;
-            border: none;
-            cursor: pointer;
-            transition: transform 0.2s;
-            margin-bottom: 20px;
-            filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.2));
-        }
 
-        .listen-btn:hover {
-            transform: scale(1.1);
-        }
-
-        .listen-btn:active {
-            transform: scale(0.95);
-        }
 
         /* Adjust question card for audio icon */
         .audio-question-card {
@@ -185,6 +169,45 @@
         .hidden {
             display: none !important;
         }
+
+        /* Book Selection Styles */
+        .book-selection {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .book-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .book-btn {
+            background: rgba(255, 255, 255, 0.95);
+            border: none;
+            border-radius: 20px;
+            padding: 30px 20px;
+            font-size: 1.5rem;
+            font-family: 'Noto Sans TC', sans-serif;
+            font-weight: bold;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .book-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .book-btn:active {
+            transform: translateY(0);
+        }
     </style>
 </head>
 
@@ -192,13 +215,10 @@
     <div class="container">
         <!-- Start Screen -->
         <div id="start-screen" class="screen active">
-            <h1 class="title">英語單字<br>大挑戰</h1>
+            <h1 class="title">英語單字大挑戰</h1>
             <div class="mascot-container">
                 <div class="mascot">🎧</div>
             </div>
-            <p style="color: white; font-size: 1.2rem; margin-bottom: 20px; text-align: center;">
-                聆聽英文單字,選出正確的英文單字！
-            </p>
 
             <!-- Pronunciation Toggle -->
             <div class="pronunciation-toggle">
@@ -211,9 +231,16 @@
                 </div>
             </div>
 
+            <!-- Music Toggle -->
+            <button id="music-toggle-btn" class="icon-btn" style="position: absolute; top: 20px; right: 20px;"
+                aria-label="播放音樂">🎵</button>
+            <audio id="bgm" loop>
+                <source src="bgm.mp3" type="audio/mpeg">
+            </audio>
+
             <!-- Mode Selection -->
             <div id="mode-selection" class="mode-selection">
-                <h3 style="color: white; font-size: 1.5rem; margin-bottom: 20px; text-align: center;">
+                <h3 class="hint">
                     選擇遊戲模式
                 </h3>
                 <div class="mode-grid">
@@ -230,22 +257,29 @@
                 </div>
             </div>
 
+
+            <!-- Book Selection (Hidden by default) -->
+            <div id="book-selection" class="book-selection hidden">
+                <button id="back-to-mode-from-book" class="back-btn">← 返回模式選擇</button>
+                <h3 class="hint">
+                    選擇冊別
+                </h3>
+                <div id="book-grid-container" class="book-grid">
+                    <!-- Book buttons will be generated dynamically -->
+                </div>
+            </div>
+
             <!-- Unit Selection (Hidden by default) -->
+
             <div id="unit-selection" class="unit-selection hidden">
-                <button id="back-to-mode" class="back-btn">← 返回模式選擇</button>
+                <button id="back-to-book" class="back-btn">← 返回冊別選擇</button>
                 <h3 style="color: white; font-size: 1.5rem; margin-bottom: 20px; text-align: center;">
                     選擇單元
                 </h3>
-                <div class="unit-grid">
-                    <button class="unit-btn" data-unit="1">Unit 1</button>
-                    <button class="unit-btn" data-unit="2">Unit 2</button>
-                    <button class="unit-btn" data-unit="3">Unit 3</button>
-                    <button class="unit-btn" data-unit="4">Unit 4</button>
-                    <button class="unit-btn" data-unit="5">Unit 5</button>
-                    <button class="unit-btn" data-unit="6">Unit 6</button>
-                    <button class="unit-btn" data-unit="7">Unit 7</button>
-                    <button class="unit-btn" data-unit="8">Unit 8</button>
+                <div id="unit-grid-container" class="unit-grid">
+                    <!-- Unit buttons will be generated dynamically -->
                 </div>
+
             </div>
         </div>
 
@@ -256,10 +290,10 @@
                 <div class="score-box">分數: <span id="score">0</span></div>
                 <div class="timer-box">題數: <span id="question-count">1</span>/<span id="total-questions">10</span></div>
             </div>
+            <button id="play-sound-btn" class="listen-btn">🔊</button>
 
             <div class="question-container">
                 <div class="question-card audio-question-card">
-                    <button id="play-sound-btn" class="listen-btn">🔊</button>
                     <p class="instruction" style="text-align: center; color: #666; margin-bottom: 20px;">請聽發音並選擇正確單字</p>
 
                     <div id="options-container" class="options-grid">
